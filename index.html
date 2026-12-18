@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Chef Roma · Listino e Preventivo</title>
+<meta name="claude:search" content="Calcolatore di preventivo per uno chef privato a Roma. Si sceglie il menu, la base (pesce, carne, vegetariano o mediterraneo), la fascia di ospiti, il tipo di servizio e il personale aggiuntivo, e si ottiene il compenso totale con l'acconto sulla spesa. Include listino prezzi e condizioni del servizio.">
+<style>
+  :root{
+    --ink:#1d2a33; --muted:#6b7680; --line:#e4ddd0; --bg:#faf7f1; --card:#ffffff;
+    --sea:#1f5f7a; --sea-soft:#e6f0f4; --terra:#b5562f; --gold:#b08d4a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:var(--ink);color:#fff;padding:40px 24px 32px;text-align:center}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:2.1rem;margin:0 0 6px;letter-spacing:.5px}
+  header p{margin:0;color:#c9d3da;font-size:.95rem}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+  nav.tabs{display:flex;gap:8px;justify-content:center;margin:-22px auto 26px;position:relative;flex-wrap:wrap}
+  nav.tabs button{border:1px solid var(--line);background:var(--card);padding:10px 20px;border-radius:999px;cursor:pointer;font-size:.95rem;color:var(--ink)}
+  nav.tabs button.active{background:var(--sea);border-color:var(--sea);color:#fff}
+  section.panel{display:none} section.panel.active{display:block}
+  h2{font-family:Georgia,serif;font-weight:400;font-size:1.5rem;margin:0 0 4px}
+  h3{font-family:Georgia,serif;font-weight:400;font-size:1.15rem;margin:0 0 10px}
+  .sub{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}
+  .step-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .num{width:30px;height:30px;border-radius:50%;background:var(--sea);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.9rem;flex:none}
+  .grid{display:grid;gap:12px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:560px){.g4{grid-template-columns:repeat(2,1fr)}}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g3 .opt{text-align:center}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .opt{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:#fff;transition:.15s;text-align:left;font:inherit;color:inherit;width:100%}
+  .opt:hover{border-color:var(--sea)}
+  .opt.sel{border-color:var(--sea);background:var(--sea-soft);box-shadow:0 0 0 2px var(--sea) inset}
+  .opt.off{opacity:.45;cursor:not-allowed}
+  .opt .t{font-weight:600}
+  .opt .d{font-size:.85rem;color:var(--muted);margin-top:4px}
+  .opt .p{font-size:.85rem;color:var(--sea);margin-top:8px;font-weight:600}
+  .g4 .opt{text-align:center}
+  .people{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .people input[type=range]{flex:1;min-width:220px;accent-color:var(--sea)}
+  .people .big{font-family:Georgia,serif;font-size:2rem;min-width:70px;text-align:center}
+  .cluster{font-size:.85rem;color:var(--muted)}
+  .stepper{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .stepper button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--sea);background:#fff;color:var(--sea);font-size:1.1rem;cursor:pointer}
+  .stepper span{min-width:22px;text-align:center;font-weight:600}
+  .quote{background:var(--ink);color:#fff;border-radius:16px;padding:26px}
+  .quote h3{color:#fff}
+  .summary{font-size:.9rem;color:#c9d3da;margin:0 0 14px}
+  .block{background:rgba(255,255,255,.06);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  .qrow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:.92rem}
+  .qrow span:first-child{color:#c9d3da}
+  .deposit{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .deposit>div{border-radius:12px;padding:14px}
+  .deposit .l{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px}
+  .deposit .v{font-family:Georgia,serif;font-size:2.1rem;line-height:1.15}
+  .deposit .s{font-size:.78rem}
+  .deposit .tot{background:#fff;color:var(--ink)}
+  .deposit .tot .l,.deposit .tot .s{color:var(--muted)}
+  .deposit .acc{background:var(--gold);color:#fff}
+  .deposit .acc .l,.deposit .acc .s{color:#fff7e6}
+  .btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .btn{border:none;border-radius:999px;padding:10px 18px;cursor:pointer;font:inherit;font-size:.9rem}
+  .btn.light{background:#fff;color:var(--ink)}
+  .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+  .layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}
+  .sticky{position:sticky;top:16px}
+  table{width:100%;border-collapse:collapse;background:#fff;font-size:.9rem}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  thead th{background:var(--sea-soft);color:var(--sea);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.4px}
+  .tbl{border:1px solid var(--line);border-radius:12px;overflow:auto;margin-bottom:22px}
+  .note{font-size:.82rem;color:var(--muted)}
+  .pill{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:999px;background:#f3ebe0;color:var(--terra);margin-left:6px;vertical-align:middle}
+  ul.cond{padding-left:18px;margin:6px 0 0} ul.cond li{margin-bottom:6px}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}.sticky{position:static}}
+  @media print{
+    header,nav.tabs,.btns,#tab-calc .layout>div:first-child{display:none!important}
+    body{background:#fff}.quote{color:#000;background:#fff;border:1px solid #000}
+    .quote *{color:#000!important}.block,.deposit>div{background:#f2f2f2!important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Private Chef · Roma</h1>
+  <p>Cucina mediterranea · servizio a domicilio o consegna</p>
+</header>
+
+<div class="wrap">
+  <nav class="tabs">
+    <button class="active" data-tab="tab-calc">Calcola preventivo</button>
+    <button data-tab="tab-list">Listino prezzi</button>
+    <button data-tab="tab-cond">Condizioni</button>
+  </nav>
+
+  <!-- ============ CALCOLATORE ============ -->
+  <section class="panel active" id="tab-calc">
+    <div class="layout">
+      <div>
+        <div class="step">
+          <div class="step-h"><div class="num">1</div><h3 style="margin:0">Scegli il menu</h3></div>
+          <div class="grid g2" id="menuOpts"></div>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><div class="num">2</div><h3 style="margin:0">A base di…</h3></div>
+          <div class="grid g4" id="baseOpts"></div>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><div class="num">3</div><h3 style="margin:0">Numero di ospiti</h3></div>
+          <div class="grid g3" id="paxOpts"></div>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><div class="num">4</div><h3 style="margin:0">Tipo di servizio</h3></div>
+          <div class="grid g2" id="servOpts"></div>
+          <div class="cluster" id="servNote" style="margin-top:10px"></div>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><div class="num">5</div><h3 style="margin:0">Servizi aggiuntivi</h3></div>
+          <div class="grid g2" id="extraOpts"></div>
+        </div>
+      </div>
+
+      <div class="sticky">
+        <div class="quote" id="quote">
+          <h3>Il tuo preventivo</h3>
+          <p class="summary" id="qSummary"></p>
+
+          <div class="block">
+            <div class="qrow"><span id="qFeeLbl"></span><span id="qFeeBase"></span></div>
+            <div class="qrow" id="qDelRow"><span>Trasporto e consegna</span><span id="qDelFix"></span></div>
+            <div id="qExtras"></div>
+          </div>
+
+          <div class="deposit">
+            <div class="tot"><div class="l">Totale compenso</div><div class="v" id="qTot"></div><div class="s">chef e servizi</div></div>
+            <div class="acc"><div class="l">Acconto spesa</div><div class="v" id="qDep"></div><div class="s">alla conferma</div></div>
+          </div>
+          <p class="note" style="color:#c9d3da;margin:12px 0 4px">L'acconto copre la spesa alimentare, che viene concordata con lo chef in base alla richiesta. L'importo finale della spesa può variare: la differenza si regola a scontrino.</p>
+          <div class="qrow"><span>Beverage</span><span>escluso</span></div>
+
+          <div class="btns">
+            <button class="btn light" id="copyBtn">Copia testo preventivo</button>
+          </div>
+          <textarea id="copyBox" readonly style="display:none;width:100%;height:160px;margin-top:12px;font:13px/1.4 inherit;border-radius:8px;padding:8px"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LISTINO ============ -->
+  <section class="panel" id="tab-list">
+    <h2>Listino</h2>
+    <p class="sub">Compenso chef, prezzo fisso per fascia di ospiti. Spesa alimentare e beverage esclusi.</p>
+
+    <h3>Chef a casa <span class="pill">cucina · impiattamento · servizio al tavolo · riordino</span></h3>
+    <div class="tbl"><table id="tblHome"></table></div>
+
+    <h3>Preparazione e consegna <span class="pill">piatti pronti consegnati, senza permanenza</span></h3>
+    <div class="tbl"><table id="tblDel"></table></div>
+
+    <h3>Servizi aggiuntivi <span class="pill">per persona di staff, per evento</span></h3>
+    <div class="tbl"><table id="tblExtras"></table></div>
+
+    <h3>Acconto spesa alimentare <span class="pill">alla conferma, conguaglio a scontrino</span></h3>
+    <div class="tbl"><table id="tblDep"></table></div>
+  </section>
+
+  <!-- ============ CONDIZIONI ============ -->
+  <section class="panel" id="tab-cond">
+    <div class="step">
+      <h2>Condizioni del servizio</h2>
+      <ul class="cond" id="condList"></ul>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   PARAMETRI MODIFICABILI
+   Cambia i valori qui: listino, tabelle e preventivo si aggiornano da soli.
+   ===================================================================== */
+const CONFIG = {
+  deliveryFactor: 0.60,     // "preparazione e consegna" = 60% del prezzo chef a casa
+  deliveryFixed: 30,        // trasporto e consegna a Roma (€)
+  deliveryMaxPax: 10,       // la consegna è disponibile solo fino a 10 ospiti
+  // Fasce ospiti: prezzo fisso per fascia. Ogni fascia +15% sulla precedente.
+  clusters: [
+    { min: 6,  max: 10, label: "6–10 ospiti",  factor: 1.00 },
+    { min: 11, max: 14, label: "11–14 ospiti", factor: 1.15 },
+    { min: 15, max: 20, label: "15–20 ospiti", factor: 1.15 * 1.15 },
+  ],
+};
+
+// Compenso chef a casa: prezzo FISSO per la fascia 6–10 ospiti
+const MENUS = [
+  { id: "m1", name: "Menu Primo",        courses: "3 antipasti · 1 primo · dolce",                                              base: 300 },
+  { id: "m2", name: "Menu Secondo",      courses: "3 antipasti · 1 secondo · 3 contorni · dolce",                             base: 340 },
+  { id: "m3", name: "Menu Completo",     courses: "3 antipasti · primo · secondo · contorni · dolce",                           base: 400 },
+  { id: "m4", name: "Menu Degustazione", courses: "4 antipasti · 2 assaggi di primo · 2 assaggi di secondo · contorni · dolce", base: 480 },
+];
+
+// Acconto spesa alimentare per tipo di menu (€, fisso, poi conguaglio a scontrino)
+const BASES = [
+  { id: "pesce", name: "Pesce",        deposit: 200 },
+  { id: "carne", name: "Carne",        deposit: 200 },
+  { id: "veg",   name: "Vegetariano",  deposit: 150 },
+  { id: "med",   name: "Mediterraneo", deposit: 200 },
+];
+
+const SERVICES = [
+  { id: "home",     name: "Chef a casa",
+    desc: "Lo chef cucina da te, impiatta e serve per tutta la durata del pranzo o della cena. Cucina riordinata a fine servizio." },
+  { id: "delivery", name: "Preparazione e consegna",
+    desc: "Le pietanze vengono preparate e consegnate pronte da servire, con istruzioni per rigenerarle. Nessuna permanenza. Disponibile fino a 10 ospiti." },
+];
+
+// Servizi aggiuntivi: prezzo per ogni persona di staff, per evento
+const EXTRAS = [
+  { id: "waiter", name: "Cameriere",  desc: "Servizio in sala, mise en place, gestione del tavolo", price: 100, max: 4 },
+  { id: "dish",   name: "Lavapiatti", desc: "Lavaggio stoviglie e pentole durante l'evento",       price: 50,  max: 3 },
+];
+
+/* =====================================================================
+   LOGICA
+   ===================================================================== */
+const eur  = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0, useGrouping: "always" });
+const eur2 = n => n.toLocaleString("it-IT", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
+const deliveryOk = c => c.max <= CONFIG.deliveryMaxPax;
+
+function fee(menu, cluster, service){
+  let v = menu.base * cluster.factor;
+  if (service === "delivery") v *= CONFIG.deliveryFactor;
+  return Math.round(v);
+}
+
+const state = { menu: "m3", base: "pesce", pax: 0, service: "home",
+                extras: Object.fromEntries(EXTRAS.map(e => [e.id, 0])) };
+
+function opt(o, group, sub, priceTxt, disabled){
+  const b = document.createElement("button");
+  b.className = "opt" + (state[group] === o.id ? " sel" : "") + (disabled ? " off" : "");
+  b.innerHTML = `<div class="t">${o.name}</div>${sub ? `<div class="d">${sub}</div>` : ""}${priceTxt ? `<div class="p">${priceTxt}</div>` : ""}`;
+  if (!disabled) b.onclick = () => { state[group] = o.id; render(); };
+  return b;
+}
+
+function extraCard(e){
+  const q = state.extras[e.id];
+  const d = document.createElement("div");
+  d.className = "opt" + (q > 0 ? " sel" : "");
+  d.style.cursor = "default";
+  d.innerHTML = `<div class="t">${e.name}</div><div class="d">${e.desc}</div><div class="p">${eur(e.price)} ciascuno, per evento</div>
+    <div class="stepper"><button data-a="-">−</button><span>${q}</span><button data-a="+">+</button></div>`;
+  d.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+    const n = state.extras[e.id] + (btn.dataset.a === "+" ? 1 : -1);
+    state.extras[e.id] = Math.max(0, Math.min(e.max, n)); render();
+  });
+  return d;
+}
+
+function render(){
+  const cl = CONFIG.clusters[state.pax];
+  if (!deliveryOk(cl) && state.service === "delivery") state.service = "home";
+  const menu = MENUS.find(m => m.id === state.menu);
+  const base = BASES.find(b => b.id === state.base);
+  const serv = SERVICES.find(s => s.id === state.service);
+
+  const mo = document.getElementById("menuOpts"); mo.innerHTML = "";
+  MENUS.forEach(m => mo.appendChild(opt(m, "menu", m.courses, eur(fee(m, cl, state.service)))));
+  const bo = document.getElementById("baseOpts"); bo.innerHTML = "";
+  BASES.forEach(b => bo.appendChild(opt(b, "base")));
+  const so = document.getElementById("servOpts"); so.innerHTML = "";
+  SERVICES.forEach(s => {
+    const off = s.id === "delivery" && !deliveryOk(cl);
+    const price = off ? `Non disponibile oltre ${CONFIG.deliveryMaxPax} ospiti`
+      : `${eur(fee(menu, cl, s.id))}${s.id === "delivery" && CONFIG.deliveryFixed ? ` + ${eur(CONFIG.deliveryFixed)} consegna` : ""}`;
+    so.appendChild(opt(s, "service", s.desc, price, off));
+  });
+  document.getElementById("servNote").textContent = deliveryOk(cl) ? "" : `Per gruppi oltre ${CONFIG.deliveryMaxPax} ospiti è disponibile solo lo chef a casa.`;
+  const eo = document.getElementById("extraOpts"); eo.innerHTML = "";
+  EXTRAS.forEach(e => eo.appendChild(extraCard(e)));
+
+  const po = document.getElementById("paxOpts"); po.innerHTML = "";
+  CONFIG.clusters.forEach((c, i) => po.appendChild(opt({ id: i, name: c.label }, "pax")));
+
+  const feeBase  = fee(menu, cl, state.service);
+  const fix      = state.service === "delivery" ? CONFIG.deliveryFixed : 0;
+  const extraLines = EXTRAS.filter(e => state.extras[e.id] > 0).map(e => ({ e, q: state.extras[e.id], tot: e.price * state.extras[e.id] }));
+  const tot = feeBase + fix + extraLines.reduce((s, x) => s + x.tot, 0);
+  const dep = base.deposit;
+
+  document.getElementById("qSummary").textContent = `${menu.name} · ${base.name} · ${cl.label} · ${serv.name}`;
+  document.getElementById("qFeeLbl").textContent  = `${serv.name} · ${menu.name}`;
+  document.getElementById("qFeeBase").textContent = eur(feeBase);
+  document.getElementById("qDelRow").style.display = fix ? "flex" : "none";
+  document.getElementById("qDelFix").textContent  = eur(fix);
+  document.getElementById("qExtras").innerHTML = extraLines.map(x =>
+    `<div class="qrow"><span>${x.e.name} × ${x.q}</span><span>${eur(x.tot)}</span></div>`).join("");
+  document.getElementById("qTot").textContent    = eur(tot);
+  document.getElementById("qDep").textContent    = eur(dep);
+
+  window.__quoteText =
+`PREVENTIVO PRIVATE CHEF – ROMA
+${menu.name} (${menu.courses}) – ${base.name}
+Ospiti: ${cl.label}
+Servizio: ${serv.name}
+
+${serv.name}: ${eur(feeBase)}${fix ? `\nTrasporto e consegna: ${eur(fix)}` : ""}${extraLines.map(x => `\n${x.e.name} x ${x.q}: ${eur(x.tot)}`).join("")}
+
+TOTALE COMPENSO: ${eur(tot)}
+Acconto spesa alimentare alla conferma: ${eur(dep)}
+
+La spesa alimentare viene concordata con lo chef in base alla richiesta; l'importo finale può variare e la differenza si regola a scontrino. Beverage escluso.`;
+}
+
+/* ---------- Listino ---------- */
+function buildTables(){
+  const head = `<thead><tr><th>Menu</th>${CONFIG.clusters.map(c=>`<th>${c.label}</th>`).join("")}</tr></thead>`;
+  const rows = svc => MENUS.map(m => `<tr><td><b>${m.name}</b><br><span class="note">${m.courses}</span></td>${CONFIG.clusters.map(c =>
+    `<td>${svc === "delivery" && !deliveryOk(c) ? '<span class="note">non disponibile</span>' : eur(fee(m, c, svc))}</td>`).join("")}</tr>`).join("");
+  document.getElementById("tblHome").innerHTML = head + `<tbody>${rows("home")}</tbody>`;
+  document.getElementById("tblDel").innerHTML  = head + `<tbody>${rows("delivery")}</tbody>` +
+    `<tfoot><tr><td colspan="${CONFIG.clusters.length+1}" class="note" style="text-align:left">+ ${eur(CONFIG.deliveryFixed)} di trasporto e consegna (Roma). Disponibile fino a ${CONFIG.deliveryMaxPax} ospiti.</td></tr></tfoot>`;
+  document.getElementById("tblExtras").innerHTML =
+    `<thead><tr><th>Servizio</th><th>Prezzo</th></tr></thead><tbody>` +
+    EXTRAS.map(e => `<tr><td><b>${e.name}</b><br><span class="note">${e.desc}</span></td><td>${eur(e.price)}</td></tr>`).join("") + `</tbody>`;
+  document.getElementById("tblDep").innerHTML =
+    `<thead><tr><th>Menu a base di</th><th>Acconto</th></tr></thead><tbody>` +
+    BASES.map(b => `<tr><td><b>${b.name}</b></td><td>${eur(b.deposit)}</td></tr>`).join("") + `</tbody>`;
+}
+
+function buildConditions(){
+  const items = [
+    `Minimo 6 ospiti, massimo 20. Oltre i 20 ospiti, preventivo su richiesta.`,
+    `Il compenso dello chef è un prezzo fisso per fascia (6–10, 11–14, 15–20 ospiti). Ogni fascia costa il 15% in più della precedente.`,
+    `Ogni menu è disponibile a base di pesce, carne, vegetariano o mediterraneo.`,
+    `<b>Spesa alimentare esclusa</b>: viene concordata con lo chef in base alla richiesta.`,
+    `<b>Acconto</b>: alla conferma si versa un acconto sulla spesa alimentare di ${BASES.map(b => `${eur(b.deposit)} (${b.name.toLowerCase()})`).join(", ")}. L'importo finale della spesa può variare: la differenza si regola a scontrino.`,
+    `<b>Beverage escluso.</b>`,
+    `<b>Chef a casa</b>: preparazione in loco, impiattamento, servizio al tavolo e presenza per tutta la durata del pranzo o della cena; riordino della cucina incluso.`,
+    `<b>Preparazione e consegna</b>: disponibile fino a ${CONFIG.deliveryMaxPax} ospiti. Piatti consegnati pronti con istruzioni per rigenerarli; nessuna permanenza in casa del cliente. Trasporto e consegna a Roma: ${eur(CONFIG.deliveryFixed)}.`,
+    `<b>Servizi aggiuntivi</b>: ${EXTRAS.map(e => `${e.name.toLowerCase()} ${eur(e.price)}`).join(", ")} per ogni persona di staff, per evento.`,
+    `Allergie e intolleranze vanno comunicate alla prenotazione.`,
+  ];
+  document.getElementById("condList").innerHTML = items.map(i => `<li>${i}</li>`).join("");
+}
+
+/* ---------- Eventi ---------- */
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav.tabs button").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll("section.panel").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); document.getElementById(b.dataset.tab).classList.add("active");
+});
+document.getElementById("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(window.__quoteText); document.getElementById("copyBtn").textContent = "Copiato ✓"; }
+  catch(e){ const t = document.getElementById("copyBox"); t.value = window.__quoteText; t.style.display = "block"; t.select(); }
+  setTimeout(() => document.getElementById("copyBtn").textContent = "Copia testo preventivo", 1800);
+};
+
+function start(saved){
+  try { if (saved && saved.menu) Object.assign(state, saved); } catch(e){}
+  buildTables(); buildConditions(); render();
+  window.claude?.hot?.snapshot?.(() => JSON.parse(JSON.stringify(state)));
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
